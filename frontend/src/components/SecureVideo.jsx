@@ -7,6 +7,7 @@ export default function SecureVideo({ src, style = {}, playing, onPlay, onPause 
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
   const [hasError, setHasError] = useState(false);
+  const [isHovering, setIsHovering] = useState(false);
 
   useEffect(() => {
     if (!src) return;
@@ -44,6 +45,15 @@ export default function SecureVideo({ src, style = {}, playing, onPlay, onPause 
   }, [playing, blobUrl]);
 
   useEffect(() => {
+    if (!videoRef.current || !blobUrl || hasError) return;
+    if (isHovering) {
+      videoRef.current.play().catch(() => {});
+    } else if (playing === undefined) {
+      videoRef.current.pause();
+    }
+  }, [isHovering, hasError, blobUrl, playing]);
+
+  useEffect(() => {
     return () => {
       if (blobUrl) URL.revokeObjectURL(blobUrl);
     };
@@ -72,13 +82,25 @@ export default function SecureVideo({ src, style = {}, playing, onPlay, onPause 
   const handleLoaded = useCallback(() => setIsLoaded(true), []);
   const handleError = useCallback(() => setHasError(true), []);
 
+  const handleRetry = useCallback(() => {
+    setHasError(false);
+    setIsLoaded(false);
+    if (videoRef.current) {
+      videoRef.current.load();
+    }
+  }, []);
+
   return (
     <div
+      onMouseEnter={() => setIsHovering(true)}
+      onMouseLeave={() => setIsHovering(false)}
       style={{
         position: 'relative',
         overflow: 'hidden',
         borderRadius: 'var(--r-md)',
         background: 'rgba(0,0,0,0.2)',
+        boxShadow: isHovering ? '0 12px 40px rgba(0,0,0,0.4)' : 'none',
+        transition: 'box-shadow 0.25s ease',
         ...style,
       }}
     >
@@ -102,6 +124,29 @@ export default function SecureVideo({ src, style = {}, playing, onPlay, onPause 
           <span style={{ fontSize: '0.85rem', color: 'var(--rose)', textAlign: 'center' }}>
             Failed to load video
           </span>
+          <button
+            onClick={handleRetry}
+            style={{
+              background: 'transparent',
+              border: '1px solid var(--rose)',
+              color: 'var(--rose)',
+              padding: '0.5rem 1rem',
+              borderRadius: 'var(--r-md)',
+              fontSize: '0.8rem',
+              cursor: 'pointer',
+              transition: 'all 0.2s ease',
+            }}
+            onMouseEnter={e => {
+              e.target.style.background = 'var(--rose)';
+              e.target.style.color = 'var(--bg-base)';
+            }}
+            onMouseLeave={e => {
+              e.target.style.background = 'transparent';
+              e.target.style.color = 'var(--rose)';
+            }}
+          >
+            Retry
+          </button>
         </div>
       ) : (
         <>

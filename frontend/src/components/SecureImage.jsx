@@ -1,10 +1,11 @@
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useRef, useEffect, useState, useCallback } from 'react';
 import { fetchImageAsBitmap, drawWatermark } from '../utils/secureMedia';
 
 export default function SecureImage({ src, alt, style = {}, className = '' }) {
   const canvasRef = useRef(null);
   const [error, setError] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [isHovered, setIsHovered] = useState(false);
 
   useEffect(() => {
     if (!src) return;
@@ -37,10 +38,25 @@ export default function SecureImage({ src, alt, style = {}, className = '' }) {
     };
   }, [src]);
 
+  const handleRetry = useCallback(() => {
+    setError(false);
+    setLoading(true);
+  }, []);
+
   return (
     <div
       className={className}
-      style={{ position: 'relative', overflow: 'hidden', ...style }}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      style={{
+        position: 'relative',
+        overflow: 'hidden',
+        cursor: 'pointer',
+        borderRadius: 'var(--r-md)',
+        boxShadow: isHovered ? '0 12px 40px rgba(0,0,0,0.4)' : 'none',
+        transition: 'box-shadow 0.25s ease',
+        ...style,
+      }}
     >
       {loading && !error && (
         <div style={{
@@ -70,6 +86,20 @@ export default function SecureImage({ src, alt, style = {}, className = '' }) {
             <path d="M21 15l-5-5L5 21" />
           </svg>
           <span style={{ fontSize: '0.8rem', color: 'var(--rose)' }}>Failed to load</span>
+          <button
+            onClick={handleRetry}
+            style={{
+              background: 'transparent',
+              border: '1px solid var(--rose)',
+              color: 'var(--rose)',
+              padding: '0.3rem 0.6rem',
+              borderRadius: 'var(--r-md)',
+              fontSize: '0.7rem',
+              cursor: 'pointer',
+            }}
+          >
+            Retry
+          </button>
         </div>
       )}
       <canvas
@@ -79,6 +109,8 @@ export default function SecureImage({ src, alt, style = {}, className = '' }) {
           height: 'auto',
           display: loading || error ? 'none' : 'block',
           borderRadius: 'var(--r-md)',
+          transform: isHovered ? 'scale(1.05)' : 'scale(1)',
+          transition: 'transform 0.25s ease',
         }}
       />
     </div>
