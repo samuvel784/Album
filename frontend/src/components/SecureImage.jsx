@@ -1,11 +1,10 @@
 import React, { useRef, useEffect, useState } from 'react';
-import { fetchImageAsCanvas } from '../utils/secureMedia';
+import { fetchImageAsBitmap, drawWatermark } from '../utils/secureMedia';
 
 export default function SecureImage({ src, alt, style = {}, className = '' }) {
   const canvasRef = useRef(null);
   const [error, setError] = useState(false);
   const [loading, setLoading] = useState(true);
-  const containerRef = useRef(null);
 
   useEffect(() => {
     if (!src) return;
@@ -13,17 +12,17 @@ export default function SecureImage({ src, alt, style = {}, className = '' }) {
     setLoading(true);
     setError(false);
 
-    fetchImageAsCanvas(src)
-      .then((canvas) => {
+    fetchImageAsBitmap(src)
+      .then((bitmap) => {
         if (cancelled) return;
-        const container = containerRef.current;
-        if (!container) return;
-        container.innerHTML = '';
-        canvas.style.width = '100%';
-        canvas.style.height = 'auto';
-        canvas.style.display = 'block';
-        canvas.style.borderRadius = 'var(--r-md)';
-        container.appendChild(canvas);
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(bitmap, 0, 0);
+        drawWatermark(ctx, bitmap.width, bitmap.height);
+        bitmap.close();
         setLoading(false);
       })
       .catch(() => {
@@ -40,7 +39,6 @@ export default function SecureImage({ src, alt, style = {}, className = '' }) {
 
   return (
     <div
-      ref={containerRef}
       className={className}
       style={{ position: 'relative', overflow: 'hidden', ...style }}
     >
@@ -74,6 +72,15 @@ export default function SecureImage({ src, alt, style = {}, className = '' }) {
           <span style={{ fontSize: '0.8rem', color: 'var(--rose)' }}>Failed to load</span>
         </div>
       )}
+      <canvas
+        ref={canvasRef}
+        style={{
+          width: '100%',
+          height: 'auto',
+          display: loading || error ? 'none' : 'block',
+          borderRadius: 'var(--r-md)',
+        }}
+      />
     </div>
   );
 }

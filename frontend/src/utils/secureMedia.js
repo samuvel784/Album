@@ -20,18 +20,10 @@ export function drawWatermark(ctx, width, height, alpha = 0.07) {
   ctx.restore();
 }
 
-export async function fetchImageAsCanvas(src) {
+export async function fetchImageAsBitmap(src) {
   const response = await fetch(src, { cache: 'force-cache' });
   const blob = await response.blob();
-  const bitmap = await createImageBitmap(blob);
-  const canvas = document.createElement('canvas');
-  canvas.width = bitmap.width;
-  canvas.height = bitmap.height;
-  const ctx = canvas.getContext('2d');
-  ctx.drawImage(bitmap, 0, 0);
-  drawWatermark(ctx, bitmap.width, bitmap.height);
-  bitmap.close();
-  return canvas;
+  return await createImageBitmap(blob);
 }
 
 export async function fetchVideoAsBlob(src) {
