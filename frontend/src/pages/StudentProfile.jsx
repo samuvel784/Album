@@ -20,8 +20,8 @@ function MediaItem({ item, type, index, colors, isPlaying, onPlay }) {
 
   return (
     <motion.div
-      initial={{ opacity: 0, scale: 0.9 }}
-      animate={{ opacity: 1, scale: isHovered ? 1.03 : 1 }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
       transition={{ duration: 0.25 }}
       style={{ position: 'relative', borderRadius: 'var(--r-md)', overflow: 'hidden', cursor: type === 'video' ? 'pointer' : 'default' }}
       onMouseEnter={() => setIsHovered(true)}

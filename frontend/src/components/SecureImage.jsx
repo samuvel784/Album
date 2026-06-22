@@ -108,8 +108,6 @@ export default function SecureImage({ src, alt, style = {}, className = '' }) {
           height: 'auto',
           display: loading || error ? 'none' : 'block',
           borderRadius: 'var(--r-md)',
-          transform: isHovered ? 'scale(1.05)' : 'scale(1)',
-          transition: 'transform 0.25s ease',
         }}
       />
     </div>
