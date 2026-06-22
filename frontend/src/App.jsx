@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Routes, Route, useLocation } from 'react-router-dom';
+import { Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
@@ -7,8 +7,10 @@ import Home from './pages/Home';
 import StudentProfile from './pages/StudentProfile';
 import Videos from './pages/Videos';
 import Images from './pages/Images';
+import Login from './pages/Login';
 import useProtection from './hooks/useProtection';
 import DevToolsGuard from './components/DevToolsGuard';
+import { AuthProvider, useAuth } from './context/AuthContext';
 
 const pageVariants = {
   initial: { opacity: 0, y: 20 },
@@ -52,30 +54,56 @@ function NotFound() {
   );
 }
 
-export default function App() {
+function ProtectedRoute({ children }) {
+  const { isAuthenticated, loading } = useAuth();
+  if (loading) {
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
+        <div className="spinner" />
+      </div>
+    );
+  }
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+  return children;
+}
+
+function AppContent() {
   const location = useLocation();
   const { isVisible, devToolsDetected } = useProtection();
+  const { isAuthenticated } = useAuth();
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [location.pathname]);
 
-  const shouldBlur = !isVisible || devToolsDetected;
+  const isLoginPage = location.pathname === '/login';
+  const shouldBlur = (!isVisible || devToolsDetected) && !isLoginPage;
 
   return (
     <div className={`grain-overlay ${shouldBlur ? 'protection-blur' : ''}`} style={{ minHeight: '100vh', position: 'relative' }}>
       <DevToolsGuard />
-      <Navbar />
+      {isAuthenticated && <Navbar />}
       <AnimatePresence mode="wait" initial={false}>
         <Routes location={location} key={location.pathname}>
-          <Route path="/"            element={<AnimatedPage><Home /></AnimatedPage>} />
-          <Route path="/student/:id" element={<AnimatedPage><StudentProfile /></AnimatedPage>} />
-          <Route path="/videos"      element={<AnimatedPage><Videos /></AnimatedPage>} />
-          <Route path="/images"      element={<AnimatedPage><Images /></AnimatedPage>} />
-          <Route path="*"            element={<AnimatedPage><NotFound /></AnimatedPage>} />
+          <Route path="/login" element={<AnimatedPage><Login /></AnimatedPage>} />
+          <Route path="/" element={<ProtectedRoute><AnimatedPage><Home /></AnimatedPage></ProtectedRoute>} />
+          <Route path="/student/:id" element={<ProtectedRoute><AnimatedPage><StudentProfile /></AnimatedPage></ProtectedRoute>} />
+          <Route path="/videos" element={<ProtectedRoute><AnimatedPage><Videos /></AnimatedPage></ProtectedRoute>} />
+          <Route path="/images" element={<ProtectedRoute><AnimatedPage><Images /></AnimatedPage></ProtectedRoute>} />
+          <Route path="*" element={<AnimatedPage><NotFound /></AnimatedPage>} />
         </Routes>
       </AnimatePresence>
-      <Footer />
+      {isAuthenticated && <Footer />}
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <AppContent />
+    </AuthProvider>
   );
 }

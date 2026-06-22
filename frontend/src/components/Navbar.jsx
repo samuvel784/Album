@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useAuth } from '../context/AuthContext';
 
 export default function Navbar() {
+  const { logout } = useAuth();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
@@ -42,6 +44,17 @@ export default function Navbar() {
           <Link to="/videos" className="nav-link" style={navLinkStyle(location.pathname === '/videos')}>
             Videos
           </Link>
+          <button onClick={logout} style={{
+            background: 'none', border: '1px solid rgba(240,236,228,0.2)',
+            color: 'var(--text-muted)', fontSize: '0.78rem', padding: '0.3rem 0.7rem',
+            borderRadius: 'var(--r-full)', cursor: 'pointer',
+            fontFamily: 'var(--font-body)', transition: 'all 0.2s ease',
+          }}
+            onMouseEnter={e => { e.target.style.color = 'var(--rose)'; e.target.style.borderColor = 'var(--rose)'; }}
+            onMouseLeave={e => { e.target.style.color = 'var(--text-muted)'; e.target.style.borderColor = 'rgba(240,236,228,0.2)'; }}
+          >
+            Logout
+          </button>
         </div>
 
         {/* Mobile Hamburger */}
@@ -82,6 +95,7 @@ export default function Navbar() {
               <Link to="/" onClick={() => setMenuOpen(false)} style={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}>Home</Link>
               <Link to="/images" onClick={() => setMenuOpen(false)} style={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}>Images</Link>
               <Link to="/videos" onClick={() => setMenuOpen(false)} style={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}>Videos</Link>
+              <button onClick={() => { setMenuOpen(false); logout(); }} style={{ color: 'var(--rose)', fontSize: '0.95rem', textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer', font: 'inherit', padding: 0 }}>Logout</button>
             </div>
           </motion.div>
         )}
