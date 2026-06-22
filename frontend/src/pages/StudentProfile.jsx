@@ -23,7 +23,7 @@ function MediaItem({ item, type, index, colors, isPlaying, onPlay }) {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.25 }}
-      style={{ position: 'relative', borderRadius: 'var(--r-md)', cursor: type === 'video' ? 'pointer' : 'default' }}
+      style={{ position: 'relative', borderRadius: 'var(--r-md)', aspectRatio: '16/9', overflow: 'hidden', cursor: type === 'video' ? 'pointer' : 'default' }}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
@@ -33,6 +33,7 @@ function MediaItem({ item, type, index, colors, isPlaying, onPlay }) {
           alt=""
           style={{
             width: '100%',
+            height: '100%',
           }}
         />
       ) : (
@@ -42,6 +43,7 @@ function MediaItem({ item, type, index, colors, isPlaying, onPlay }) {
           onPlay={onPlay}
           style={{
             width: '100%',
+            height: '100%',
           }}
         />
       )}

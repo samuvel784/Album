@@ -172,8 +172,10 @@ export default function SecureVideo({ src, style = {}, playing, onPlay, onPause 
             onClick={togglePlay}
             style={{
               width: '100%',
+              height: '100%',
               display: 'block',
               cursor: 'pointer',
+              objectFit: 'cover',
               borderRadius: 'var(--r-md)',
               opacity: isLoaded ? 1 : 0,
             }}
