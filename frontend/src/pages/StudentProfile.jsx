@@ -33,9 +33,7 @@ function MediaItem({ item, type, index, colors, isPlaying, onPlay }) {
           alt=""
           style={{
             width: '100%',
-            height: '100%',
             maxWidth: '300px',
-            maxHeight: '250px',
             borderRadius: 'var(--r-sm)',
           }}
         />
@@ -46,9 +44,7 @@ function MediaItem({ item, type, index, colors, isPlaying, onPlay }) {
           onPlay={onPlay}
           style={{
             width: '100%',
-            height: '100%',
             maxWidth: '300px',
-            maxHeight: '250px',
             borderRadius: 'var(--r-sm)',
           }}
         />
