@@ -1,26 +1,10 @@
-import React, { useState, useEffect, memo, useCallback } from 'react';
+import React, { useState, useEffect, memo } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import mediaData from '../data/media.json';
-import MediaWrapper from '../components/MediaWrapper';
+import SecureImage from '../components/SecureImage';
 
 const ImageItem = memo(function ImageItem({ image, index }) {
-  const [isLoaded, setIsLoaded] = useState(false);
-  const [hasError, setHasError] = useState(false);
-  const [isHovered, setIsHovered] = useState(false);
-  
-  const imageSrc = image.src;
-
-  const handleLoad = useCallback(() => {
-    setIsLoaded(true);
-    setHasError(false);
-  }, []);
-
-  const handleError = useCallback(() => {
-    setHasError(true);
-    setIsLoaded(true);
-  }, []);
-
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -32,80 +16,15 @@ const ImageItem = memo(function ImageItem({ image, index }) {
         breakInside: 'avoid',
         marginBottom: '0.75rem',
       }}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
     >
-      {!isLoaded && !hasError && (
-        <div style={{
+      <SecureImage
+        src={image.src}
+        alt=""
+        style={{
           width: '100%',
-          aspectRatio: '4/3',
-          background: 'rgba(255,255,255,0.05)',
           borderRadius: 'var(--r-md)',
-          marginBottom: '0.75rem',
-        }} />
-      )}
-      
-      {hasError ? (
-        <div style={{
-          width: '100%',
-          aspectRatio: '4/3',
-          background: 'rgba(232,143,160,0.1)',
-          border: '1px solid rgba(232,143,160,0.2)',
-          borderRadius: 'var(--r-md)',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: '0.5rem',
-          padding: '1rem',
-        }}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--rose)" strokeWidth="1.5">
-            <rect x="3" y="3" width="18" height="18" rx="2" />
-            <circle cx="8.5" cy="8.5" r="1.5" />
-            <path d="M21 15l-5-5L5 21" />
-          </svg>
-          <span style={{ fontSize: '0.8rem', color: 'var(--rose)' }}>
-            Failed to load
-          </span>
-          <button
-            onClick={() => {
-              setHasError(false);
-              setIsLoaded(false);
-            }}
-            style={{
-              background: 'transparent',
-              border: '1px solid var(--rose)',
-              color: 'var(--rose)',
-              padding: '0.3rem 0.6rem',
-              borderRadius: 'var(--r-md)',
-              fontSize: '0.7rem',
-              cursor: 'pointer',
-            }}
-          >
-            Retry
-          </button>
-        </div>
-      ) : (
-        <MediaWrapper type="image">
-          <motion.img
-            src={imageSrc}
-            alt=""
-            loading="lazy"
-            onLoad={handleLoad}
-            onError={handleError}
-            animate={{ scale: isHovered ? 1.05 : 1 }}
-            transition={{ duration: 0.25 }}
-            style={{
-              width: '100%',
-              display: 'block',
-              borderRadius: 'var(--r-md)',
-              marginBottom: '0.75rem',
-              cursor: 'pointer',
-              boxShadow: isHovered ? '0 12px 40px rgba(0,0,0,0.4)' : 'none',
-            }}
-          />
-        </MediaWrapper>
-      )}
+        }}
+      />
     </motion.div>
   );
 });
@@ -116,7 +35,6 @@ export default function Images() {
   useEffect(() => {
     if (mediaData?.gallery) {
       setImages(mediaData.gallery);
-      console.log('Loaded gallery images:', mediaData.gallery);
     }
   }, []);
 

@@ -4,7 +4,8 @@ import { motion, useInView } from 'framer-motion';
 import { getLocalStudent } from '../utils/api';
 import { getAvatarDataUrl, getGradientColors } from '../utils/avatarGenerator';
 import { ProfileSkeleton } from '../components/SkeletonLoader';
-import MediaWrapper from '../components/MediaWrapper';
+import SecureImage from '../components/SecureImage';
+import SecureVideo from '../components/SecureVideo';
 import mediaData from '../data/media.json';
 
 function getPublicAvatar(id) {
@@ -16,24 +17,6 @@ function getPublicAvatar(id) {
 function MediaItem({ item, type, index, colors, isPlaying, onPlay }) {
   const [c1] = colors;
   const [isHovered, setIsHovered] = useState(false);
-  const videoRef = useRef(null);
-
-  // Pause video when isPlaying becomes false (another video started playing)
-  useEffect(() => {
-    if (type === 'video' && videoRef.current && !isPlaying && !videoRef.current.paused) {
-      videoRef.current.pause();
-    }
-  }, [isPlaying, type]);
-
-  const handleClick = () => {
-    if (type !== 'video' || !videoRef.current) return;
-    if (videoRef.current.paused) {
-      videoRef.current.play();
-      if (onPlay) onPlay();
-    } else {
-      videoRef.current.pause();
-    }
-  };
 
   return (
     <motion.div
@@ -43,69 +26,32 @@ function MediaItem({ item, type, index, colors, isPlaying, onPlay }) {
       style={{ position: 'relative', borderRadius: 'var(--r-md)', overflow: 'hidden', cursor: type === 'video' ? 'pointer' : 'default' }}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
-      onClick={handleClick}
     >
       {type === 'image' ? (
-        <MediaWrapper type="image">
-          <img
-            src={item.src}
-            alt=""
-            loading="lazy"
-            style={{
-              width: '100%',
-              height: '100%',
-              maxWidth: '300px',
-              maxHeight: '250px',
-              objectFit: 'contain',
-              display: 'block',
-              background: 'rgba(255,255,255,0.03)',
-              borderRadius: 'var(--r-sm)',
-            }}
-          />
-        </MediaWrapper>
+        <SecureImage
+          src={item.src}
+          alt=""
+          style={{
+            width: '100%',
+            height: '100%',
+            maxWidth: '300px',
+            maxHeight: '250px',
+            borderRadius: 'var(--r-sm)',
+          }}
+        />
       ) : (
-        <MediaWrapper type="video">
-          <video
-            ref={videoRef}
-            src={item.src}
-            playsInline
-            loop
-            controlsList="nodownload noremoteplayback"
-            disablePictureInPicture
-            preload="metadata"
-            style={{
-              width: '100%',
-              height: '100%',
-              maxWidth: '300px',
-              maxHeight: '250px',
-              objectFit: 'contain',
-              display: 'block',
-              background: 'rgba(255,255,255,0.03)',
-              borderRadius: 'var(--r-sm)',
-            }}
-          />
-        </MediaWrapper>
-      )}
-      {/* Video icon overlay - hide when video is playing */}
-      {type === 'video' && !isPlaying && (
-        <div style={{
-          position: 'absolute',
-          top: '50%',
-          left: '50%',
-          transform: 'translate(-50%, -50%)',
-          width: 48,
-          height: 48,
-          borderRadius: '50%',
-          background: 'rgba(0,0,0,0.6)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          pointerEvents: 'none',
-        }}>
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="white">
-            <path d="M8 5v14l11-7z"/>
-          </svg>
-        </div>
+        <SecureVideo
+          src={item.src}
+          playing={isPlaying || undefined}
+          onPlay={onPlay}
+          style={{
+            width: '100%',
+            height: '100%',
+            maxWidth: '300px',
+            maxHeight: '250px',
+            borderRadius: 'var(--r-sm)',
+          }}
+        />
       )}
       {isHovered && (
         <div style={{

@@ -8,6 +8,7 @@ import StudentProfile from './pages/StudentProfile';
 import Videos from './pages/Videos';
 import Images from './pages/Images';
 import useProtection from './hooks/useProtection';
+import DevToolsGuard from './components/DevToolsGuard';
 
 const pageVariants = {
   initial: { opacity: 0, y: 20 },
@@ -53,14 +54,17 @@ function NotFound() {
 
 export default function App() {
   const location = useLocation();
-  const { isVisible } = useProtection();
+  const { isVisible, devToolsDetected } = useProtection();
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [location.pathname]);
 
+  const shouldBlur = !isVisible || devToolsDetected;
+
   return (
-    <div className={`grain-overlay ${!isVisible ? 'protection-blur' : ''}`} style={{ minHeight: '100vh', position: 'relative' }}>
+    <div className={`grain-overlay ${shouldBlur ? 'protection-blur' : ''}`} style={{ minHeight: '100vh', position: 'relative' }}>
+      <DevToolsGuard />
       <Navbar />
       <AnimatePresence mode="wait" initial={false}>
         <Routes location={location} key={location.pathname}>

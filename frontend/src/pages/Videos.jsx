@@ -1,46 +1,15 @@
-import React, { useState, useEffect, useRef, memo } from 'react';
+import React, { useState, useEffect, memo } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import mediaData from '../data/media.json';
-import MediaWrapper from '../components/MediaWrapper';
+import SecureVideo from '../components/SecureVideo';
 
 const VideoItem = memo(function VideoItem({ video, index }) {
-  const videoRef = useRef(null);
-  const [isHovering, setIsHovering] = useState(false);
-  const [hasError, setHasError] = useState(false);
-  const [isLoaded, setIsLoaded] = useState(false);
-
-  useEffect(() => {
-    if (!videoRef.current || hasError) return;
-    if (isHovering) {
-      videoRef.current.play().catch(() => {});
-    } else {
-      videoRef.current.pause();
-    }
-  }, [isHovering, hasError]);
-
-  const handleClick = () => {
-    if (!videoRef.current || hasError) return;
-    if (videoRef.current.paused) {
-      videoRef.current.play();
-    } else {
-      videoRef.current.pause();
-    }
-  };
-
-  const handleRetry = () => {
-    setHasError(false);
-    setIsLoaded(false);
-    if (videoRef.current) {
-      videoRef.current.load();
-    }
-  };
-
   return (
     <motion.div
       initial={{ opacity: 0 }}
       whileInView={{ opacity: 1 }}
-      whileHover={{ scale: 1.03 }}
+      whileHover={{ scale: 1.02 }}
       viewport={{ once: true, margin: '-30px' }}
       transition={{ duration: 0.5, delay: index * 0.1 }}
       style={{
@@ -48,88 +17,11 @@ const VideoItem = memo(function VideoItem({ video, index }) {
         breakInside: 'avoid',
         marginBottom: '1rem',
       }}
-      onMouseEnter={() => setIsHovering(true)}
-      onMouseLeave={() => setIsHovering(false)}
     >
-      {!isLoaded && !hasError && (
-        <div style={{
-          width: '100%',
-          aspectRatio: '16/9',
-          background: 'rgba(255,255,255,0.05)',
-          borderRadius: 'var(--r-md)',
-          marginBottom: '1rem',
-        }} />
-      )}
-
-      {hasError ? (
-        <div style={{
-          width: '100%',
-          aspectRatio: '16/9',
-          background: 'rgba(232,143,160,0.1)',
-          border: '1px solid rgba(232,143,160,0.2)',
-          borderRadius: 'var(--r-md)',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: '0.75rem',
-          padding: '1rem',
-        }}>
-          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--rose)" strokeWidth="1.5">
-            <polygon points="5 3 19 12 5 21 5 3" />
-          </svg>
-          <span style={{ fontSize: '0.85rem', color: 'var(--rose)', textAlign: 'center' }}>
-            Failed to load video
-          </span>
-          <button
-            onClick={handleRetry}
-            style={{
-              background: 'transparent',
-              border: '1px solid var(--rose)',
-              color: 'var(--rose)',
-              padding: '0.5rem 1rem',
-              borderRadius: 'var(--r-md)',
-              fontSize: '0.8rem',
-              cursor: 'pointer',
-              transition: 'all 0.2s ease',
-            }}
-            onMouseEnter={e => {
-              e.target.style.background = 'var(--rose)';
-              e.target.style.color = 'var(--bg-base)';
-            }}
-            onMouseLeave={e => {
-              e.target.style.background = 'transparent';
-              e.target.style.color = 'var(--rose)';
-            }}
-          >
-            Retry
-          </button>
-        </div>
-      ) : (
-        <MediaWrapper type="video">
-          <video
-            ref={videoRef}
-            src={video.src}
-            muted={false}
-            playsInline
-            controlsList="nodownload noremoteplayback"
-            disablePictureInPicture
-            preload="metadata"
-            loop={false}
-            onLoadedData={() => setIsLoaded(true)}
-            onError={() => setHasError(true)}
-            onClick={handleClick}
-            style={{
-              width: '100%',
-              display: 'block',
-              cursor: 'pointer',
-              borderRadius: 'var(--r-md)',
-              boxShadow: isHovering ? '0 12px 40px rgba(0,0,0,0.4)' : 'none',
-              opacity: isLoaded ? 1 : 0,
-            }}
-          />
-        </MediaWrapper>
-      )}
+      <SecureVideo
+        src={video.src}
+        style={{ borderRadius: 'var(--r-md)' }}
+      />
     </motion.div>
   );
 });
