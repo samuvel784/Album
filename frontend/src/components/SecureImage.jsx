@@ -3,23 +3,9 @@ import { fetchImageAsBitmap, drawWatermark } from '../utils/secureMedia';
 
 export default function SecureImage({ src, alt, style = {}, className = '' }) {
   const canvasRef = useRef(null);
-  const containerRef = useRef(null);
   const [error, setError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [isHovered, setIsHovered] = useState(false);
-  const [imgAspect, setImgAspect] = useState(null);
-  const [boxSize, setBoxSize] = useState(null);
-
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([entry]) => {
-      const { width, height } = entry.contentRect;
-      if (width > 0 && height > 0) setBoxSize({ width, height });
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
 
   useEffect(() => {
     if (!src) return;
@@ -37,7 +23,6 @@ export default function SecureImage({ src, alt, style = {}, className = '' }) {
         const ctx = canvas.getContext('2d');
         ctx.drawImage(bitmap, 0, 0);
         drawWatermark(ctx, bitmap.width, bitmap.height);
-        setImgAspect(bitmap.width / bitmap.height);
         bitmap.close();
         setLoading(false);
       })
@@ -56,17 +41,8 @@ export default function SecureImage({ src, alt, style = {}, className = '' }) {
     setLoading(true);
   }, []);
 
-  let canvasFillStyle = { width: '100%', height: 'auto' };
-  if (imgAspect && boxSize) {
-    const containerAspect = boxSize.width / boxSize.height;
-    if (imgAspect > containerAspect) {
-      canvasFillStyle = { width: 'auto', height: '100%' };
-    }
-  }
-
   return (
     <div
-      ref={containerRef}
       className={className}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
@@ -124,20 +100,15 @@ export default function SecureImage({ src, alt, style = {}, className = '' }) {
           </button>
         </div>
       )}
-      <div style={{
-        position: 'absolute', inset: 0, overflow: 'hidden',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        borderRadius: 'var(--r-md)', pointerEvents: 'none',
-      }}>
-        <canvas
-          ref={canvasRef}
-          style={{
-            display: loading || error ? 'none' : 'block',
-            flexShrink: 0,
-            ...canvasFillStyle,
-          }}
-        />
-      </div>
+      <canvas
+        ref={canvasRef}
+        style={{
+          width: '100%',
+          height: 'auto',
+          display: loading || error ? 'none' : 'block',
+          borderRadius: 'var(--r-md)',
+        }}
+      />
     </div>
   );
 }
