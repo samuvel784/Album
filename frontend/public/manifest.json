@@ -1,0 +1,34 @@
+{
+  "name": "Batch 2023-2026",
+  "short_name": "Memories",
+  "description": "A digital yearbook for the 2023–2026 batch. Every face, every name, every story — preserved forever.",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#070714",
+  "theme_color": "#070714",
+  "orientation": "portrait-primary",
+  "scope": "/",
+  "categories": ["education", "entertainment"],
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Home",
+      "url": "/"
+    },
+    {
+      "name": "Images",
+      "url": "/images"
+    },
+    {
+      "name": "Videos",
+      "url": "/videos"
+    }
+  ]
+}

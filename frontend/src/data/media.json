@@ -1,0 +1,54 @@
+{
+  "videos": [
+    {
+      "id": "v1",
+      "src": "/assets/videos/friends-01.mp4",
+      "aspectRatio": "16/9"
+    },
+    {
+      "id": "v2",
+      "src": "/assets/videos/friends-02.mp4",
+      "aspectRatio": "16/9"
+    },
+    {
+      "id": "v3",
+      "src": "/assets/videos/friends-03.mp4",
+      "aspectRatio": "16/9"
+    },
+    {
+      "id": "v4",
+      "src": "/assets/videos/friends-04.mp4",
+      "aspectRatio": "16/9"
+    }
+  ],
+  "gallery": [
+    {
+      "id": "g1",
+      "src": "/assets/images/gallery/Image_01.avif"
+    },
+    {
+      "id": "g2",
+      "src": "/assets/images/gallery/images_02.avif"
+    },
+    {
+      "id": "g3",
+      "src": "/assets/images/gallery/images_03.jpg"
+    },
+    {
+      "id": "g4",
+      "src": "/assets/images/gallery/images_04.avif"
+    },
+    {
+      "id": "g5",
+      "src": "/assets/images/gallery/images_05.webp"
+    },
+    {
+      "id": "g6",
+      "src": "/assets/images/gallery/BCA.webp"
+    },
+    {
+      "id": "g7",
+      "src": "/assets/images/gallery/Kakarot.jpg"
+    }
+  ]
+}
