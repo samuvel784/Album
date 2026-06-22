@@ -53,7 +53,7 @@ export default function SecureImage({ src, alt, style = {}, className = '' }) {
         cursor: 'pointer',
         borderRadius: 'var(--r-md)',
         transform: isHovered ? 'scale(1.03)' : 'scale(1)',
-        boxShadow: isHovered ? '0 0 0 2px var(--gold), 0 12px 40px rgba(0,0,0,0.4)' : 'none',
+        boxShadow: isHovered ? 'inset 0 0 0 2px var(--gold), 0 12px 40px rgba(0,0,0,0.4)' : 'none',
         transition: 'box-shadow 0.25s ease, transform 0.25s ease',
         ...style,
       }}

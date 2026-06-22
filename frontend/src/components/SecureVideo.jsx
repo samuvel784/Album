@@ -100,7 +100,7 @@ export default function SecureVideo({ src, style = {}, playing, onPlay, onPause 
         borderRadius: 'var(--r-md)',
         background: 'rgba(0,0,0,0.2)',
         transform: isHovering ? 'scale(1.03)' : 'scale(1)',
-        boxShadow: isHovering ? '0 0 0 2px var(--gold), 0 12px 40px rgba(0,0,0,0.4)' : 'none',
+        boxShadow: isHovering ? 'inset 0 0 0 2px var(--gold), 0 12px 40px rgba(0,0,0,0.4)' : 'none',
         transition: 'box-shadow 0.25s ease, transform 0.25s ease',
         ...style,
       }}

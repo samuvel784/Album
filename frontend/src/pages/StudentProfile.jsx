@@ -34,7 +34,6 @@ function MediaItem({ item, type, index, colors, isPlaying, onPlay }) {
           style={{
             width: '100%',
             maxWidth: '300px',
-            borderRadius: 'var(--r-sm)',
           }}
         />
       ) : (
@@ -45,7 +44,6 @@ function MediaItem({ item, type, index, colors, isPlaying, onPlay }) {
           style={{
             width: '100%',
             maxWidth: '300px',
-            borderRadius: 'var(--r-sm)',
           }}
         />
       )}
