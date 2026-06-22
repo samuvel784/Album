@@ -50,7 +50,6 @@ export default function SecureImage({ src, alt, style = {}, className = '' }) {
       onMouseLeave={() => setIsHovered(false)}
       style={{
         position: 'relative',
-        overflow: 'hidden',
         cursor: 'pointer',
         borderRadius: 'var(--r-md)',
         boxShadow: isHovered ? '0 12px 40px rgba(0,0,0,0.4)' : 'none',

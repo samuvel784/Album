@@ -9,7 +9,6 @@ const VideoItem = memo(function VideoItem({ video, index }) {
     <motion.div
       initial={{ opacity: 0 }}
       whileInView={{ opacity: 1 }}
-      whileHover={{ scale: 1.02 }}
       viewport={{ once: true, margin: '-30px' }}
       transition={{ duration: 0.5, delay: index * 0.1 }}
       style={{
