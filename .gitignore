@@ -1,11 +1,10 @@
-# Dependencies
-frontend/node_modules/
-
-# Build output
-frontend/dist/
-
-# Environment files
+node_modules/
+dist/
+media-originals/
 .env
-.env.local
 .env.*
-!.env.example
+*.log
+.DS_Store
+Thumbs.db
+.vite/
+coverage/

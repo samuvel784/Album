@@ -1,240 +1,218 @@
-import React, { useEffect, useRef, useMemo, useState } from 'react';
-import { motion, useScroll, useTransform } from 'framer-motion';
+import React, { useRef } from 'react';
+import { motion, useScroll, useTransform, useReducedMotion } from 'framer-motion';
+import HeroCanvas from './HeroCanvas';
+import { Icon } from './ui';
+import { useAuth } from '../context/AuthContext';
 
-function VantaBirdsBackground({ containerRef }) {
-  const vantaRef = useRef(null);
-
-  useEffect(() => {
-    const tryInit = () => {
-      if (
-        typeof window !== 'undefined' &&
-        window.VANTA &&
-        window.VANTA.BIRDS &&
-        window.THREE &&
-        containerRef.current
-      ) {
-        if (vantaRef.current) vantaRef.current.destroy();
-        vantaRef.current = window.VANTA.BIRDS({
-          el: containerRef.current,
-          THREE: window.THREE,
-          mouseControls: true,
-          touchControls: true,
-          gyroControls: false,
-          minHeight: 200.0,
-          minWidth: 200.0,
-          scale: 1.0,
-          scaleMobile: 0.75,
-          color1: 0xd4a853,
-          color2: 0xe88fa0,
-          colorMode: 'lerpGradient',
-          birdSize: 1.2,
-          wingSpan: 32.0,
-          speedLimit: 4.0,
-          separation: 80.0,
-          alignment: 20.0,
-          cohesion: 75.0,
-          quantity: 5.0,
-          backgroundAlpha: 0.0,
-        });
-        return true;
-      }
-      return false;
-    };
-
-    if (!tryInit()) {
-      let tries = 0;
-      const interval = setInterval(() => {
-        tries++;
-        if (tries > 60 || tryInit()) clearInterval(interval);
-      }, 100);
-      return () => clearInterval(interval);
-    }
-
-    return () => {
-      if (vantaRef.current) { vantaRef.current.destroy(); vantaRef.current = null; }
-    };
-  }, [containerRef]);
-
-  return null;
-}
-
-function StarField() {
-  const stars = useMemo(() => {
-    let s = 42;
-    const rng = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
-    return Array.from({ length: 80 }, (_, i) => ({
-      id: i, x: rng() * 100, y: rng() * 100,
-      size: rng() * 2 + 0.5, delay: rng() * 6,
-      duration: rng() * 4 + 3, opacity: rng() * 0.6 + 0.15,
-    }));
-  }, []);
-
-  return (
-    <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none', zIndex: 1 }}>
-      {stars.map(s => (
-        <motion.div key={s.id}
-          style={{
-            position: 'absolute', left: `${s.x}%`, top: `${s.y}%`,
-            width: s.size, height: s.size, borderRadius: '50%',
-            background: s.id % 5 === 0 ? 'var(--gold)' : s.id % 7 === 0 ? 'var(--rose)' : '#fff',
-          }}
-          animate={{ opacity: [s.opacity * 0.3, s.opacity, s.opacity * 0.3], scale: [1, 1.5, 1] }}
-          transition={{ duration: s.duration, delay: s.delay, repeat: Infinity, ease: 'easeInOut' }}
-        />
-      ))}
-    </div>
-  );
-}
-
-function FloatingOrbs() {
-  return (
-    <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden', zIndex: 1 }}>
-      {[
-        { w: 500, h: 500, top: '-15%', left: '-8%',   c: 'rgba(212,168,83,0.07)' },
-        { w: 400, h: 400, top: '45%',  right: '-12%', c: 'rgba(232,143,160,0.06)' },
-        { w: 300, h: 300, bottom: '-8%', left: '32%', c: 'rgba(126,179,232,0.05)' },
-        { w: 240, h: 240, top: '18%',  right: '8%',   c: 'rgba(176,159,232,0.07)' },
-      ].map((orb, i) => (
-        <motion.div key={i}
-          style={{
-            position: 'absolute', width: orb.w, height: orb.h, borderRadius: '50%',
-            background: `radial-gradient(circle, ${orb.c}, transparent 70%)`,
-            top: orb.top, left: orb.left, right: orb.right, bottom: orb.bottom,
-          }}
-          animate={{ scale: [1, 1.12, 1], opacity: [0.5, 0.85, 0.5] }}
-          transition={{ duration: 8 + i * 2, repeat: Infinity, ease: 'easeInOut', delay: i * 1.5 }}
-        />
-      ))}
-    </div>
-  );
-}
-
-const containerVariants = {
+const container = {
   hidden: {},
-  visible: { transition: { staggerChildren: 0.18, delayChildren: 0.4 } },
+  visible: { transition: { staggerChildren: 0.12, delayChildren: 0.2 } },
 };
-const itemVariants = {
-  hidden:  { opacity: 0, y: 40 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.8, ease: [0.4, 0, 0.2, 1] } },
+const item = {
+  hidden: { opacity: 0, y: 28 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.75, ease: [0.22, 1, 0.36, 1] } },
 };
+
+const STATS = [
+  { value: '38', label: 'Dreamers' },
+  { value: '3', label: 'Years' },
+  { value: '5', label: 'Albums' },
+  { value: '∞', label: 'Memories' },
+];
 
 export default function HeroSection() {
+  const { member } = useAuth();
   const heroRef = useRef(null);
+  const reduce = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] });
-  const yText     = useTransform(scrollYProgress, [0, 1], [0, -80]);
-  const opacityVal = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
+  const yText = useTransform(scrollYProgress, [0, 1], [0, reduce ? 0 : -70]);
+  const opacityVal = useTransform(scrollYProgress, [0, 0.75], [1, 0]);
 
   return (
     <section
       ref={heroRef}
       id="hero"
       style={{
-        position: 'relative', minHeight: '100vh', display: 'flex',
-        alignItems: 'center', overflow: 'hidden',
-        background: 'linear-gradient(160deg, #070714 0%, #0d0824 40%, #130d26 70%, #070714 100%)',
+        position: 'relative',
+        minHeight: '100svh',
+        display: 'flex',
+        alignItems: 'center',
+        overflow: 'hidden',
+        paddingTop: '6rem',
+        paddingBottom: '4rem',
       }}
     >
-      <VantaBirdsBackground containerRef={heroRef} />
-      <StarField />
-      <FloatingOrbs />
+      <div
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          inset: 0,
+          background:
+            'radial-gradient(ellipse 80% 60% at 50% -10%, color-mix(in srgb, var(--a1) 18%, transparent), transparent 60%), radial-gradient(ellipse 60% 50% at 100% 100%, color-mix(in srgb, var(--a2) 14%, transparent), transparent 60%)',
+        }}
+      />
+      <HeroCanvas opacity={0.75} />
+      <div
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          inset: 0,
+          pointerEvents: 'none',
+          backgroundImage:
+            'linear-gradient(color-mix(in srgb, var(--text-primary) 4%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--text-primary) 4%, transparent) 1px, transparent 1px)',
+          backgroundSize: '72px 72px',
+          maskImage: 'radial-gradient(ellipse 70% 60% at 50% 40%, #000 30%, transparent 75%)',
+          WebkitMaskImage: 'radial-gradient(ellipse 70% 60% at 50% 40%, #000 30%, transparent 75%)',
+        }}
+      />
 
-      <div style={{
-        position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 2,
-        backgroundImage: `linear-gradient(rgba(255,255,255,0.012) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.012) 1px,transparent 1px)`,
-        backgroundSize: '70px 70px',
-      }} />
-
-      <div className="page-container" style={{ position: 'relative', zIndex: 10, width: '100%' }}>
-        <motion.div
-          style={{ y: yText, opacity: opacityVal }}
-          variants={containerVariants} initial="hidden" animate="visible"
-          className="hero-content"
-        >
-          <motion.div variants={itemVariants} style={{ marginBottom: '1.5rem' }}>
-            <span style={{
-              display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
-              padding: '0.4rem 1rem',
-              background: 'rgba(212,168,83,0.1)', border: '1px solid rgba(212,168,83,0.28)',
-              borderRadius: '9999px', fontSize: '0.78rem', fontWeight: 500,
-              letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--gold)',
-            }}>
-              <motion.span
-                animate={{ scale: [1, 1.6, 1], opacity: [0.6, 1, 0.6] }}
-                transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-                style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--gold)', display: 'inline-block' }}
+      <div className="page-container" style={{ position: 'relative', zIndex: 2, width: '100%' }}>
+        <motion.div style={{ y: yText, opacity: opacityVal }} variants={container} initial="hidden" animate="visible">
+          <motion.div variants={item} style={{ marginBottom: '1.4rem' }}>
+            <span className="badge badge-gold" style={{ fontSize: '0.72rem', padding: '0.4rem 0.95rem', gap: '0.5rem' }}>
+              <span
+                style={{
+                  width: 7,
+                  height: 7,
+                  borderRadius: '50%',
+                  background: 'var(--a1)',
+                  display: 'inline-block',
+                  boxShadow: '0 0 10px var(--a1)',
+                }}
               />
               2023 – 2026 Batch
             </span>
           </motion.div>
 
-          <motion.h1 variants={itemVariants} style={{
-            fontFamily: 'var(--font-display)',
-            fontSize: 'clamp(3rem, 8vw, 7.5rem)',
-            fontWeight: 600, lineHeight: 1.05,
-            letterSpacing: '-0.025em', marginBottom: '0.3rem', maxWidth: '14ch',
-          }}>
-            Memories That<br />
-            <em style={{
-              fontStyle: 'italic',
-              background: 'linear-gradient(135deg, var(--gold) 0%, var(--rose) 55%, var(--lavender) 100%)',
-              WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text',
-            }}>Stay Forever</em>
+          <motion.h1
+            variants={item}
+            className="font-display"
+            style={{
+              fontSize: 'var(--fs-3xl)',
+              fontWeight: 600,
+              lineHeight: 1.02,
+              letterSpacing: '-0.03em',
+              maxWidth: '16ch',
+            }}
+          >
+            Memories That
+            <br />
+            <em className="gradient-text" style={{ fontStyle: 'italic' }}>
+              Stay Forever
+            </em>
           </motion.h1>
 
-          <motion.div variants={itemVariants} style={{ marginTop: '1.8rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-            <p style={{ fontFamily: 'var(--font-accent)', fontStyle: 'italic', fontSize: 'clamp(1rem, 2.5vw, 1.45rem)', color: 'var(--text-secondary)' }}>
-              "From strangers to unforgettable stories"
+          <motion.div variants={item} style={{ marginTop: '1.6rem', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+            <p
+              className="font-accent"
+              style={{ fontStyle: 'italic', fontSize: 'clamp(1.05rem, 2.4vw, 1.5rem)', color: 'var(--text-secondary)' }}
+            >
+              “From strangers to unforgettable stories.”
             </p>
-            <p style={{ fontFamily: 'var(--font-body)', fontSize: 'clamp(0.88rem, 1.8vw, 1.05rem)', color: 'var(--text-muted)', letterSpacing: '0.03em' }}>
-              Not just classmates — memories carved into time.
+            <p style={{ fontSize: 'var(--fs-base)', color: 'var(--text-muted)', letterSpacing: '0.02em' }}>
+              A members-only archive of the days that made us.
             </p>
+            {member && (
+              <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--text-muted)' }}>
+                Welcome back,{' '}
+                <strong style={{ color: 'var(--a1)', fontWeight: 600 }}>
+                  {member.shared ? 'batch' : member.name.split(' ')[0]}
+                </strong>
+                .
+              </p>
+            )}
           </motion.div>
 
-          <motion.div variants={itemVariants} style={{ display: 'flex', gap: '2.5rem', flexWrap: 'wrap', marginTop: '2.5rem', marginBottom: '2.5rem' }}>
-            {[{ value: '38', label: 'Dreamers' }, { value: '3', label: 'Years' }, { value: '∞', label: 'Memories' }].map(({ value, label }) => (
-              <div key={label} style={{ textAlign: 'center' }}>
-                <div style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(2rem, 4vw, 3rem)', fontWeight: 600, color: 'var(--gold)', lineHeight: 1 }}>{value}</div>
-                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', letterSpacing: '0.12em', textTransform: 'uppercase', marginTop: '0.3rem' }}>{label}</div>
+          <motion.div
+            variants={item}
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(80px, 1fr))',
+              gap: '0.8rem',
+              maxWidth: 520,
+              marginTop: '2.2rem',
+            }}
+          >
+            {STATS.map((s) => (
+              <div
+                key={s.label}
+                className="glass"
+                style={{ padding: '0.9rem 0.6rem', textAlign: 'center', borderRadius: 'var(--r-md)' }}
+              >
+                <div className="font-display" style={{ fontSize: 'clamp(1.5rem, 3vw, 2.1rem)', fontWeight: 700, color: 'var(--a1)', lineHeight: 1 }}>
+                  {s.value}
+                </div>
+                <div style={{ fontSize: '0.66rem', color: 'var(--text-muted)', letterSpacing: '0.12em', textTransform: 'uppercase', marginTop: '0.25rem' }}>
+                  {s.label}
+                </div>
               </div>
             ))}
           </motion.div>
 
-          <motion.div variants={itemVariants} style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-            <motion.a href="#students" className="btn btn-primary" style={{ fontSize: '0.92rem', padding: '0.85rem 2rem' }}
-              whileHover={{ scale: 1.04, boxShadow: '0 10px 40px rgba(212,168,83,0.45)' }} whileTap={{ scale: 0.97 }}>
-              Browse Memories
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+          <motion.div variants={item} style={{ display: 'flex', gap: '0.8rem', flexWrap: 'wrap', marginTop: '2rem' }}>
+            <motion.a
+              href="#students"
+              className="btn btn-primary btn-lg"
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.97 }}
+            >
+              Browse the archive
+              <Icon name="arrowRight" size={17} />
             </motion.a>
-            <motion.a href="#friendship" className="btn btn-ghost" style={{ fontSize: '0.92rem', padding: '0.85rem 2rem' }}
-              whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
-              Our Story
+            <motion.a
+              href="#albums"
+              className="btn btn-ghost btn-lg"
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.97 }}
+            >
+              Open albums
             </motion.a>
           </motion.div>
         </motion.div>
       </div>
 
       <motion.div
-        initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2.2, duration: 1 }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 1.4, duration: 0.9 }}
         style={{
-          position: 'absolute', bottom: '2.5rem', left: '50%', transform: 'translateX(-50%)',
-          display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem',
-          color: 'var(--text-muted)', fontSize: '0.68rem', letterSpacing: '0.12em',
-          textTransform: 'uppercase', zIndex: 10,
+          position: 'absolute',
+          bottom: '1.8rem',
+          left: '50%',
+          transform: 'translateX(-50%)',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: '0.4rem',
+          color: 'var(--text-muted)',
+          fontSize: '0.66rem',
+          letterSpacing: '0.14em',
+          textTransform: 'uppercase',
+          zIndex: 2,
         }}
       >
         <span>Scroll</span>
-        <motion.div animate={{ y: [0, 8, 0] }} transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
-          style={{ width: 24, height: 38, border: '1.5px solid rgba(212,168,83,0.4)', borderRadius: 12, display: 'flex', alignItems: 'flex-start', justifyContent: 'center', paddingTop: 6 }}>
-          <motion.div animate={{ y: [0, 10, 0], opacity: [1, 0, 1] }} transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
-            style={{ width: 4, height: 4, background: 'var(--gold)', borderRadius: '50%' }} />
+        <motion.div
+          animate={reduce ? {} : { y: [0, 7, 0] }}
+          transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
+          style={{
+            width: 22,
+            height: 34,
+            border: '1.5px solid color-mix(in srgb, var(--a1) 45%, transparent)',
+            borderRadius: 12,
+            display: 'flex',
+            alignItems: 'flex-start',
+            justifyContent: 'center',
+            paddingTop: 6,
+          }}
+        >
+          <motion.div
+            animate={reduce ? {} : { y: [0, 9, 0], opacity: [1, 0, 1] }}
+            transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
+            style={{ width: 4, height: 4, background: 'var(--a1)', borderRadius: '50%' }}
+          />
         </motion.div>
       </motion.div>
-
-      <style>{`
-        @media (max-width: 768px) {
-          .hero-content { text-align: center; display: flex; flex-direction: column; align-items: center; }
-        }
-      `}</style>
     </section>
   );
 }

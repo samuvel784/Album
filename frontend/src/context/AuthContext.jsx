@@ -1,44 +1,66 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { accessEntries, PBKDF2_ITERATIONS } from '../data/access';
+import { verifyPassphrase } from '../storage/crypto';
+import { getSession, setSession, clearSession } from '../storage/store';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [member, setMember] = useState(null);
+  const [expiresAt, setExpiresAt] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch('/api/check')
-      .then((r) => r.json())
-      .then((data) => {
-        setIsAuthenticated(data.valid === true);
+    let alive = true;
+    getSession()
+      .then((session) => {
+        if (!alive) return;
+        if (session && session.member) {
+          setIsAuthenticated(true);
+          setMember(session.member);
+          setExpiresAt(session.expires || null);
+        }
       })
-      .catch(() => {
-        setIsAuthenticated(false);
-      })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
   }, []);
 
-  const login = useCallback(async (password) => {
-    const res = await fetch('/api/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ password }),
-    });
-    const data = await res.json();
-    if (data.success) {
-      setIsAuthenticated(true);
-      return true;
+  /**
+   * Verify a passphrase against every member pass (PBKDF2, client-side).
+   * Returns true on success and persists a local session.
+   */
+  const login = useCallback(async (passphrase) => {
+    const value = (passphrase || '').trim();
+    if (!value) return false;
+
+    for (const entry of accessEntries) {
+      const ok = await verifyPassphrase(value, entry.salt, entry.hash, PBKDF2_ITERATIONS);
+      if (ok) {
+        const identity = { name: entry.name, role: entry.role, shared: !!entry.shared };
+        const session = await setSession(identity);
+        setIsAuthenticated(true);
+        setMember(identity);
+        setExpiresAt(session.expires);
+        return true;
+      }
     }
     return false;
   }, []);
 
   const logout = useCallback(async () => {
-    document.cookie = 'session=; Path=/; Max-Age=0';
+    await clearSession();
     setIsAuthenticated(false);
+    setMember(null);
+    setExpiresAt(null);
   }, []);
 
   return (
-    <AuthContext.Provider value={{ isAuthenticated, loading, login, logout }}>
+    <AuthContext.Provider value={{ isAuthenticated, member, loading, expiresAt, login, logout }}>
       {children}
     </AuthContext.Provider>
   );

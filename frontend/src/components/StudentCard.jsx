@@ -1,18 +1,17 @@
-import React, { useState, memo } from 'react';
+import React, { useState, memo, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import toast from 'react-hot-toast';
 import { getAvatarDataUrl, getGradientColors } from '../utils/avatarGenerator';
+import { getPublicAvatar } from '../utils/avatar';
+import { useFavorites } from '../context/FavoritesContext';
+import { Icon } from './ui';
 
-function getPublicAvatar(id) {
-  if (id === 1) return '/assets/images/avatars/vijay.svg';
-  const num = String(id).padStart(2, '0');
-  return `/assets/images/avatars/avatar${num}.svg`;
-}
-
-const StudentCard = memo(function StudentCard({ student }) {
+const StudentCard = memo(function StudentCard({ student, fluid = false }) {
   const [imgError, setImgError] = useState(false);
+  const { isFavorite, toggle } = useFavorites();
+  const fav = isFavorite(student.id);
 
-  // Priority: uploaded image > public SVG avatar > generated data-URI fallback
   const imageUrl = student.profileImage && !imgError
     ? student.profileImage
     : !imgError
@@ -21,100 +20,139 @@ const StudentCard = memo(function StudentCard({ student }) {
 
   const [c1, c2] = getGradientColors(student.id);
 
+  const onFav = useCallback(
+    async (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const added = await toggle(student.id);
+      toast.success(added ? `Added ${student.name.split(' ')[0]} to your memory book` : 'Removed from memory book');
+    },
+    [student, toggle]
+  );
+
   return (
     <motion.div
-      whileHover={{ y: -8, scale: 1.03 }}
-      whileTap={{ scale: 0.97 }}
-      transition={{ type: 'spring', stiffness: 300, damping: 22 }}
-      style={{ flexShrink: 0, width: 180 }}
+      whileHover={{ y: -6 }}
+      transition={{ type: 'spring', stiffness: 300, damping: 24 }}
+      style={{ flexShrink: 0, width: fluid ? '100%' : 184 }}
     >
-      <Link to={`/student/${student.id}`} style={{ display: 'block', textDecoration: 'none' }}>
+      <Link to={`/student/${student.id}`} style={{ display: 'block' }}>
         <div
-          className="student-card-inner"
+          className="card"
           style={{
-            padding: '1.5rem 1rem 1.2rem',
-            background: 'var(--glass-bg)',
-            backdropFilter: 'blur(20px)',
-            border: '1px solid var(--glass-border)',
-            borderRadius: 'var(--r-lg)',
+            padding: '1.4rem 1rem 1.2rem',
             textAlign: 'center',
-            cursor: 'pointer',
             position: 'relative',
             overflow: 'hidden',
-            transition: 'border-color 0.25s ease, box-shadow 0.25s ease',
+            borderRadius: 'var(--r-lg)',
+            height: '100%',
           }}
         >
-          {/* Hover glow layer */}
-          <div className="card-glow" style={{
-            position: 'absolute', inset: -2,
-            background: `linear-gradient(135deg, ${c1}40, ${c2}30)`,
-            borderRadius: 'var(--r-lg)',
-            opacity: 0,
-            transition: 'opacity 0.3s ease',
-            pointerEvents: 'none',
-          }} />
+          <div
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              inset: 0,
+              background: `radial-gradient(circle at 50% 0%, ${c1}18, transparent 65%)`,
+              pointerEvents: 'none',
+            }}
+          />
 
-          {/* Avatar */}
-          <div style={{ position: 'relative', width: 88, height: 88, margin: '0 auto 1rem' }}>
-            {/* Gradient ring */}
-            <div style={{
-              position: 'absolute', inset: -3, borderRadius: '50%',
-              background: `linear-gradient(135deg, ${c1}, ${c2})`,
-              opacity: 0.55,
-            }} />
+          <button
+            onClick={onFav}
+            aria-label={fav ? 'Remove from memory book' : 'Add to memory book'}
+            aria-pressed={fav}
+            style={{
+              position: 'absolute',
+              top: 10,
+              right: 10,
+              zIndex: 3,
+              width: 30,
+              height: 30,
+              borderRadius: '50%',
+              display: 'grid',
+              placeItems: 'center',
+              background: fav ? 'color-mix(in srgb, var(--a2) 22%, transparent)' : 'var(--glass-bg)',
+              border: '1px solid var(--glass-border)',
+              color: fav ? 'var(--a2)' : 'var(--text-muted)',
+              transition: 'all 0.2s ease',
+            }}
+          >
+            <Icon name="heart" size={15} fill={fav ? 'currentColor' : 'none'} />
+          </button>
+
+          <div style={{ position: 'relative', width: 84, height: 84, margin: '0 auto 0.9rem' }}>
+            <div
+              style={{
+                position: 'absolute',
+                inset: -3,
+                borderRadius: '50%',
+                background: `linear-gradient(135deg, ${c1}, ${c2})`,
+                opacity: 0.6,
+              }}
+            />
             <img
               src={imageUrl}
               alt={student.name}
               loading="lazy"
               onError={() => setImgError(true)}
               style={{
-                position: 'absolute', inset: 2,
-                width: 'calc(100% - 4px)', height: 'calc(100% - 4px)',
+                position: 'absolute',
+                inset: 2,
+                width: 'calc(100% - 4px)',
+                height: 'calc(100% - 4px)',
                 borderRadius: '50%',
                 objectFit: 'cover',
                 zIndex: 1,
                 border: '2px solid var(--bg-base)',
               }}
             />
-            {/* Number badge */}
-            <div style={{
-              position: 'absolute', bottom: -2, right: -2, zIndex: 2,
-              width: 22, height: 22, borderRadius: '50%',
-              background: `linear-gradient(135deg, ${c1}, ${c2})`,
-              border: '2px solid var(--bg-base)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: '0.6rem', fontWeight: 700, color: 'var(--bg-base)',
-            }}>{student.id}</div>
+            <div
+              style={{
+                position: 'absolute',
+                bottom: -2,
+                right: -2,
+                zIndex: 2,
+                width: 22,
+                height: 22,
+                borderRadius: '50%',
+                background: `linear-gradient(135deg, ${c1}, ${c2})`,
+                border: '2px solid var(--bg-base)',
+                display: 'grid',
+                placeItems: 'center',
+                fontSize: '0.58rem',
+                fontWeight: 700,
+                color: '#0a0a14',
+              }}
+            >
+              {student.id}
+            </div>
           </div>
 
-          {/* Name */}
-          <h3 style={{
-            fontFamily: 'var(--font-display)',
-            fontSize: '0.95rem', fontWeight: 600,
-            color: 'var(--text-primary)', lineHeight: 1.3,
-            marginBottom: '0.35rem', letterSpacing: '-0.01em',
-          }}>{student.name}</h3>
+          <h3
+            className="font-display"
+            style={{ fontSize: '1rem', fontWeight: 600, lineHeight: 1.25, marginBottom: '0.3rem' }}
+          >
+            {student.name}
+          </h3>
 
-          {/* Tagline */}
           {student.tagline && (
-            <p style={{
-              fontSize: '0.7rem', color: 'var(--text-muted)',
-              lineHeight: 1.4, letterSpacing: '0.01em',
-              display: '-webkit-box', WebkitLineClamp: 2,
-              WebkitBoxOrient: 'vertical', overflow: 'hidden',
-            }}>{student.tagline}</p>
+            <p
+              style={{
+                fontSize: '0.7rem',
+                color: 'var(--text-muted)',
+                lineHeight: 1.4,
+                display: '-webkit-box',
+                WebkitLineClamp: 2,
+                WebkitBoxOrient: 'vertical',
+                overflow: 'hidden',
+              }}
+            >
+              {student.tagline}
+            </p>
           )}
-
         </div>
       </Link>
-
-      <style>{`
-        .student-card-inner:hover {
-          border-color: rgba(212,168,83,0.38) !important;
-          box-shadow: 0 20px 60px rgba(0,0,0,0.5), 0 0 30px rgba(212,168,83,0.12) !important;
-        }
-        .student-card-inner:hover .card-glow { opacity: 1 !important; }
-      `}</style>
     </motion.div>
   );
 });

@@ -1,34 +1,40 @@
 {
-  "name": "Batch 2023-2026",
+  "id": "/",
+  "name": "Memories Stay Forever",
   "short_name": "Memories",
-  "description": "A digital yearbook for the 2023–2026 batch. Every face, every name, every story — preserved forever.",
+  "description": "A private digital yearbook for the 2023–2026 Computer Applications batch. Every face, every name, every story — preserved.",
   "start_url": "/",
-  "display": "browser",
-  "background_color": "#070714",
-  "theme_color": "#070714",
-  "orientation": "portrait-primary",
   "scope": "/",
-  "categories": ["education", "entertainment"],
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "background_color": "#06060f",
+  "theme_color": "#06060f",
+  "orientation": "any",
+  "categories": ["education", "photo", "social"],
   "icons": [
     {
       "src": "/icons/icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ],
   "shortcuts": [
-    {
-      "name": "Home",
-      "url": "/"
-    },
-    {
-      "name": "Images",
-      "url": "/images"
-    },
-    {
-      "name": "Videos",
-      "url": "/videos"
-    }
+    { "name": "Home", "url": "/" },
+    { "name": "Students", "url": "/students" },
+    { "name": "Gallery", "url": "/gallery" },
+    { "name": "Memory book", "url": "/favorites" }
   ]
 }

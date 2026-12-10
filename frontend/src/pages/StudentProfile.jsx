@@ -1,326 +1,292 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { motion, useInView } from 'framer-motion';
-import { getLocalStudent } from '../utils/api';
+import { motion } from 'framer-motion';
+import toast from 'react-hot-toast';
+import { students } from '../data/students';
 import { getAvatarDataUrl, getGradientColors } from '../utils/avatarGenerator';
-import { ProfileSkeleton } from '../components/SkeletonLoader';
 import SecureImage from '../components/SecureImage';
 import SecureVideo from '../components/SecureVideo';
+import { useFavorites } from '../context/FavoritesContext';
+import { Icon, EmptyState } from '../components/ui';
 import mediaData from '../data/media.json';
+import { getPublicAvatar } from '../utils/avatar';
+import { downloadShareCard } from '../utils/shareCard';
+import { usePageMeta } from '../utils/usePageMeta';
 
-function getPublicAvatar(id) {
-  if (id === 1) return '/assets/images/avatars/vijay.svg';
-  return `/assets/images/avatars/avatar${String(id).padStart(2,'0')}.svg`;
-}
-
-// Media item component for combined images/videos gallery
-function MediaItem({ item, type, index, colors, isPlaying, onPlay }) {
-  const [c1] = colors;
-  const [isHovered, setIsHovered] = useState(false);
-
+function InfoCard({ icon, label, value, delay = 0, color }) {
+  if (!value) return null;
+  const isQuote = label === 'Favourite quote';
   return (
     <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.25 }}
-      style={{ position: 'relative', borderRadius: 'var(--r-md)', breakInside: 'avoid', marginBottom: '1rem', cursor: type === 'video' ? 'pointer' : 'default' }}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
+      initial={{ opacity: 0, y: 20 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: '-40px' }}
+      transition={{ duration: 0.5, delay }}
+      className="card"
+      style={{ padding: '1.5rem', borderLeft: `3px solid ${color}`, borderRadius: 'var(--r-lg)' }}
     >
-      {type === 'image' ? (
-        <SecureImage
-          src={item.src}
-          alt=""
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.8rem' }}>
+        <div
           style={{
-            width: '100%',
+            width: 36,
+            height: 36,
+            flexShrink: 0,
+            borderRadius: 'var(--r-sm)',
+            display: 'grid',
+            placeItems: 'center',
+            fontSize: '1rem',
+            background: `${color}18`,
+            border: `1px solid ${color}30`,
           }}
-        />
-      ) : (
-        <SecureVideo
-          src={item.src}
-          playing={isPlaying || undefined}
-          onPlay={onPlay}
-          style={{
-            width: '100%',
-          }}
-        />
-      )}
-      {isHovered && (
-        <div style={{
-          position: 'absolute',
-          inset: 0,
-          background: `linear-gradient(to top, ${c1}40, transparent)`,
-          pointerEvents: 'none',
-        }} />
-      )}
-    </motion.div>
-  );
-}
-
-function InfoCard({ icon, label, value, delay = 0, accentColor }) {
-  const ref = useRef(null);
-  const inView = useInView(ref, { once: true, margin: '-40px' });
-  if (!value) return null;
-  return (
-    <motion.div ref={ref}
-      initial={{ opacity: 0, y: 24 }}
-      animate={inView ? { opacity: 1, y: 0 } : {}}
-      transition={{ duration: 0.6, delay, ease: [0.4, 0, 0.2, 1] }}
-      style={{
-        padding: '1.6rem',
-        background: 'var(--glass-bg)',
-        backdropFilter: 'blur(20px)',
-        border: '1px solid var(--glass-border)',
-        borderLeft: `3px solid ${accentColor || 'var(--gold)'}`,
-        borderRadius: 'var(--r-lg)',
-        position: 'relative', overflow: 'hidden',
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.9rem' }}>
-        <div style={{
-          width: 36, height: 36, flexShrink: 0,
-          background: `${accentColor || 'rgba(212,168,83,0.1)'}18`,
-          border: `1px solid ${accentColor || 'rgba(212,168,83,0.2)'}30`,
-          borderRadius: 'var(--r-md)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: '1rem',
-        }}>{icon}</div>
+        >
+          {icon}
+        </div>
         <div style={{ flex: 1 }}>
-          <p style={{ fontSize: '0.68rem', fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '0.45rem' }}>{label}</p>
-          <p style={{
-            fontFamily: label === 'Favourite Quote' ? 'var(--font-accent)' : 'var(--font-body)',
-            fontStyle: label === 'Favourite Quote' ? 'italic' : 'normal',
-            fontSize: label === 'Favourite Quote' ? '1.02rem' : '0.9rem',
-            color: 'var(--text-primary)', lineHeight: 1.72,
-          }}>{value}</p>
+          <p className="eyebrow" style={{ color: 'var(--text-muted)', marginBottom: '0.4rem', fontSize: '0.66rem' }}>
+            {label}
+          </p>
+          <p
+            style={{
+              fontFamily: isQuote ? 'var(--font-accent)' : 'var(--font-body)',
+              fontStyle: isQuote ? 'italic' : 'normal',
+              fontSize: isQuote ? '1.02rem' : '0.9rem',
+              lineHeight: 1.72,
+            }}
+          >
+            {value}
+          </p>
         </div>
       </div>
     </motion.div>
   );
 }
 
-function ParticleRing({ colors }) {
-  const [c1, c2] = colors;
-  return (
-    <div style={{ position: 'absolute', inset: -40, zIndex: 0, pointerEvents: 'none' }}>
-      {Array.from({ length: 12 }).map((_, i) => {
-        const angle = (i / 12) * 360;
-        const r = 140;
-        const x = Math.cos((angle * Math.PI) / 180) * r;
-        const y = Math.sin((angle * Math.PI) / 180) * r;
-        return (
-          <motion.div key={i}
-            style={{
-              position: 'absolute',
-              left: `calc(50% + ${x}px)`, top: `calc(50% + ${y}px)`,
-              width: i % 3 === 0 ? 5 : 3, height: i % 3 === 0 ? 5 : 3,
-              borderRadius: '50%', background: i % 2 === 0 ? c1 : c2,
-              transform: 'translate(-50%,-50%)',
-            }}
-            animate={{ opacity: [0.2, 0.8, 0.2], scale: [1, 1.5, 1] }}
-            transition={{ duration: 2.5 + i * 0.2, delay: i * 0.15, repeat: Infinity, ease: 'easeInOut' }}
-          />
-        );
-      })}
-    </div>
-  );
-}
-
 export default function StudentProfile() {
-  const { id }     = useParams();
-  const navigate    = useNavigate();
-  const [student, setStudent]       = useState(null);
-  const [loading, setLoading]       = useState(true);
-  const [error, setError]           = useState(null);
-  const [imgError, setImgError]     = useState(false);
-  const [playingVideoId, setPlayingVideoId] = useState(null);
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { isFavorite, toggle } = useFavorites();
+  const [imgError, setImgError] = useState(false);
+  const [cardBusy, setCardBusy] = useState(false);
 
-  const handleVideoPlay = (videoId) => {
-    setPlayingVideoId(videoId);
+  const student = students.find((s) => s.id === Number(id));
+
+  usePageMeta({
+    title: student ? student.name : 'Memory not found',
+    description: student?.tagline || 'A member of the 2023–2026 batch.',
+    type: 'profile',
+  });
+  const ordered = [...students].sort((a, b) => a.id - b.id);
+  const pos = ordered.findIndex((s) => s.id === Number(id));
+  const prev = pos > 0 ? ordered[pos - 1] : null;
+  const next = pos >= 0 && pos < ordered.length - 1 ? ordered[pos + 1] : null;
+
+  if (!student) {
+    return (
+      <main style={{ paddingTop: 100, minHeight: '100vh' }}>
+        <div className="page-container">
+          <EmptyState
+            icon="👤"
+            title="Memory not found"
+            description="This profile may have moved or never existed."
+            action={<Link to="/students" className="btn btn-primary">Back to all students</Link>}
+          />
+        </div>
+      </main>
+    );
+  }
+
+  const [c1, c2] = getGradientColors(student.id);
+  const imageUrl =
+    student.profileImage && !imgError
+      ? student.profileImage
+      : !imgError
+        ? getPublicAvatar(student.id)
+        : getAvatarDataUrl(student.name, student.id);
+
+  const fav = isFavorite(student.id);
+
+  const infoCards = [
+    { icon: '✍️', label: 'Personal memory', value: student.bio, delay: 0.02, color: c1 },
+    { icon: '💬', label: 'Favourite quote', value: student.quote, delay: 0.06, color: c2 },
+    { icon: '⭐', label: 'Best moment', value: student.bestMoment, delay: 0.1, color: c1 },
+    { icon: '💌', label: 'Message to class', value: student.messageToClass, delay: 0.14, color: c2 },
+  ];
+
+  const onFav = async () => {
+    const added = await toggle(student.id);
+    toast.success(added ? `Saved ${student.name.split(' ')[0]} to your memory book` : 'Removed from memory book');
   };
 
-  useEffect(() => {
-    getLocalStudent(id)
-      .then(setStudent)
-      .catch(() => setError('Student not found.'))
-      .finally(() => setLoading(false));
-  }, [id]);
+  const onShare = async () => {
+    const url = window.location.href;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: `${student.name} · Memories Stay Forever`, url });
+      } else {
+        await navigator.clipboard.writeText(url);
+        toast.success('Profile link copied');
+      }
+    } catch {
+      /* user cancelled */
+    }
+  };
 
-  if (loading) return (
-    <main style={{ paddingTop: 90, paddingBottom: '5rem' }}>
-      <div className="page-container" style={{ maxWidth: 900 }}>
-        <div style={{ height: 36, width: 80, background: 'rgba(255,255,255,0.06)', borderRadius: 'var(--r-full)', marginBottom: '2.5rem' }} className="shimmer" />
-        <ProfileSkeleton />
-      </div>
-    </main>
-  );
-
-  if (error || !student) return (
-    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '80vh', flexDirection: 'column', gap: '1rem', textAlign: 'center', padding: '0 1rem' }}>
-      <div style={{ fontSize: '4rem' }}>👤</div>
-      <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '2rem' }}>Memory Not Found</h2>
-      <p style={{ color: 'var(--text-secondary)' }}>{error}</p>
-      <Link to="/" className="btn btn-primary" style={{ marginTop: '0.5rem' }}>Back to All Memories</Link>
-    </div>
-  );
-
-  const [c1, c2]   = getGradientColors(student.id);
-  const imageUrl   = student.profileImage && !imgError
-    ? student.profileImage
-    : !imgError ? getPublicAvatar(student.id)
-    : getAvatarDataUrl(student.name, student.id);
-
-  const infoCards  = [
-    { icon: '✍️', label: 'Personal Memory', value: student.bio,           delay: 0.05, color: c1 },
-    { icon: '💬', label: 'Favourite Quote',  value: student.quote,         delay: 0.1,  color: c2 },
-    { icon: '⭐', label: 'Best Moment',      value: student.bestMoment,    delay: 0.15, color: c1 },
-    { icon: '💌', label: 'Message to Class', value: student.messageToClass, delay: 0.2, color: c2 },
-  ];
+  const onCard = async () => {
+    try {
+      setCardBusy(true);
+      await downloadShareCard(student);
+      toast.success('Share card downloaded');
+    } catch {
+      toast.error('Could not create the share card');
+    } finally {
+      setCardBusy(false);
+    }
+  };
 
   return (
     <main style={{ paddingTop: 90, paddingBottom: '6rem', minHeight: '100vh' }}>
-      {/* Aurora BG */}
-      <div style={{
-        position: 'fixed', inset: 0, zIndex: 0, pointerEvents: 'none',
-        background: `radial-gradient(ellipse at 25% 20%, ${c1}0b, transparent 50%),
-                     radial-gradient(ellipse at 75% 80%, ${c2}09, transparent 50%)`,
-      }} />
+      <div
+        aria-hidden="true"
+        style={{
+          position: 'fixed',
+          inset: 0,
+          zIndex: 0,
+          pointerEvents: 'none',
+          background: `radial-gradient(ellipse 40% 40% at 20% 15%, ${c1}12, transparent 60%), radial-gradient(ellipse 40% 40% at 80% 80%, ${c2}12, transparent 60%)`,
+        }}
+      />
 
-      <div className="page-container" style={{ position: 'relative', zIndex: 1, maxWidth: 920 }}>
-        {/* Back */}
-        <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5 }} style={{ marginBottom: '2rem' }}>
-          <button onClick={() => navigate(-1)} className="btn btn-ghost" style={{ fontSize: '0.82rem', padding: '0.5rem 1rem' }}>
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 4l-4 4 4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
-            Back
+      <div className="page-container" style={{ position: 'relative', zIndex: 1, maxWidth: 960 }}>
+        <motion.div initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} style={{ marginBottom: '1.4rem' }}>
+          <button onClick={() => navigate(-1)} className="btn btn-ghost btn-sm">
+            <Icon name="arrowLeft" size={15} /> Back
           </button>
         </motion.div>
 
-        {/* PROFILE HEADER */}
         <motion.div
-          initial={{ opacity: 0, y: 40 }}
+          initial={{ opacity: 0, y: 28 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, ease: [0.34, 1.1, 0.64, 1] }}
-          style={{
-            padding: '2.5rem',
-            background: 'var(--glass-bg)', backdropFilter: 'blur(24px)',
-            border: '1px solid var(--glass-border)', borderRadius: 'var(--r-xl)',
-            marginBottom: '1.4rem', position: 'relative', overflow: 'hidden',
-          }}
+          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+          className="card"
+          style={{ padding: 'clamp(1.4rem, 4vw, 2.4rem)', marginBottom: '1.2rem', position: 'relative', overflow: 'hidden' }}
         >
           <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 3, background: `linear-gradient(90deg, ${c1}, ${c2})` }} />
-          <div style={{ position: 'absolute', top: -80, left: -80, width: 300, height: 300, borderRadius: '50%', background: `radial-gradient(circle, ${c1}10, transparent 70%)`, pointerEvents: 'none' }} />
-          <div style={{ position: 'absolute', bottom: -60, right: -60, width: 250, height: 250, borderRadius: '50%', background: `radial-gradient(circle, ${c2}0e, transparent 70%)`, pointerEvents: 'none' }} />
 
-          <div style={{ display: 'flex', gap: '2.5rem', alignItems: 'flex-start', flexWrap: 'wrap' }}>
-            {/* Avatar with rotating ring */}
-            <div style={{ position: 'relative', flexShrink: 0, width: 150, height: 150 }}>
-              <ParticleRing colors={[c1, c2]} />
-              <motion.div animate={{ rotate: 360 }} transition={{ duration: 12, repeat: Infinity, ease: 'linear' }}
-                style={{ position: 'absolute', inset: -4, borderRadius: '50%', background: `conic-gradient(from 0deg, ${c1}, ${c2}, transparent, ${c1})`, zIndex: 1 }} />
-              <div style={{ position: 'absolute', inset: 3, borderRadius: '50%', background: 'var(--bg-elevated)', zIndex: 2 }} />
+          <div style={{ display: 'flex', gap: 'clamp(1.2rem, 4vw, 2.4rem)', alignItems: 'center', flexWrap: 'wrap' }}>
+            <div style={{ position: 'relative', flexShrink: 0, width: 132, height: 132 }}>
+              <motion.div
+                animate={{ rotate: 360 }}
+                transition={{ duration: 16, repeat: Infinity, ease: 'linear' }}
+                style={{ position: 'absolute', inset: -3, borderRadius: '50%', background: `conic-gradient(from 0deg, ${c1}, ${c2}, transparent, ${c1})` }}
+              />
+              <div style={{ position: 'absolute', inset: 3, borderRadius: '50%', background: 'var(--bg-elevated)' }} />
               <img
                 src={imageUrl}
                 alt={student.name}
                 onError={() => setImgError(true)}
-                style={{ position: 'absolute', inset: 6, width: 'calc(100% - 12px)', height: 'calc(100% - 12px)', borderRadius: '50%', objectFit: 'cover', zIndex: 3 }}
+                style={{ position: 'absolute', inset: 7, width: 'calc(100% - 14px)', height: 'calc(100% - 14px)', borderRadius: '50%', objectFit: 'cover' }}
               />
-              <div style={{ position: 'absolute', bottom: 4, right: 4, zIndex: 4, width: 30, height: 30, borderRadius: '50%', background: `linear-gradient(135deg, ${c1}, ${c2})`, border: '2px solid var(--bg-base)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-display)', fontSize: '0.72rem', fontWeight: 700, color: 'var(--bg-base)' }}>{student.id}</div>
+              <div
+                style={{
+                  position: 'absolute',
+                  bottom: 2,
+                  right: 2,
+                  width: 30,
+                  height: 30,
+                  borderRadius: '50%',
+                  background: `linear-gradient(135deg, ${c1}, ${c2})`,
+                  border: '2px solid var(--bg-base)',
+                  display: 'grid',
+                  placeItems: 'center',
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  color: '#0a0a14',
+                }}
+              >
+                {student.id}
+              </div>
             </div>
 
-            {/* Info */}
-            <div style={{ flex: 1, minWidth: 200, paddingTop: '0.4rem' }}>
-              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.7rem' }}>
+            <div style={{ flex: 1, minWidth: 220 }}>
+              <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', marginBottom: '0.6rem' }}>
                 <span className="badge badge-gold">{student.dept}</span>
-                <span className="badge" style={{ background: 'rgba(126,179,232,0.1)', color: 'var(--sky)', border: '1px solid rgba(126,179,232,0.2)' }}>
-                  {student.joinYear}–{student.graduationYear}
-                </span>
+                <span className="badge badge-sky">{student.joinYear}–{student.graduationYear}</span>
+                {student.rollNumber && <span className="badge" style={{ background: 'var(--glass-bg)', border: '1px solid var(--glass-border)', color: 'var(--text-secondary)' }}>{student.rollNumber}</span>}
               </div>
 
-              <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(1.8rem, 4vw, 2.8rem)', fontWeight: 600, lineHeight: 1.1, letterSpacing: '-0.02em', marginBottom: '0.5rem' }}>
+              <h1 className="font-display" style={{ fontSize: 'clamp(1.8rem, 4.5vw, 2.9rem)', fontWeight: 600, lineHeight: 1.08, letterSpacing: '-0.02em', marginBottom: '0.4rem' }}>
                 {student.name}
               </h1>
 
               {student.tagline && (
-                <p style={{ fontFamily: 'var(--font-accent)', fontStyle: 'italic', fontSize: '0.97rem', color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: '1rem' }}>
-                  "{student.tagline}"
+                <p className="font-accent" style={{ fontStyle: 'italic', fontSize: '0.98rem', color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: '1rem' }}>
+                  “{student.tagline}”
                 </p>
-)}
+              )}
 
-              {/* Action buttons */}
-              <div style={{ display: 'flex', gap: '0.7rem', flexWrap: 'wrap' }}>
-                <Link to="/" className="btn btn-ghost" style={{ fontSize: '0.82rem', padding: '0.55rem 1rem' }}>
-                  ← All
-                </Link>
+              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                <button onClick={onFav} className={fav ? 'btn btn-soft btn-sm' : 'btn btn-ghost btn-sm'} aria-pressed={fav}>
+                  <Icon name="heart" size={15} fill={fav ? 'currentColor' : 'none'} />
+                  {fav ? 'Saved' : 'Save'}
+                </button>
+                <button onClick={onShare} className="btn btn-ghost btn-sm">
+                  <Icon name="arrowRight" size={15} /> Share
+                </button>
+                <button onClick={onCard} className="btn btn-ghost btn-sm" disabled={cardBusy}>
+                  <Icon name="image" size={15} /> {cardBusy ? 'Creating…' : 'Save card'}
+                </button>
+                <Link to="/students" className="btn btn-ghost btn-sm">All students</Link>
               </div>
             </div>
           </div>
         </motion.div>
 
-        {/* TWO-COLUMN GRID (details) */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px,1fr))', gap: '1.2rem', marginBottom: '1.4rem' }}>
-          {infoCards.map(({ icon, label, value, delay, color }) => (
-            <InfoCard key={label} icon={icon} label={label} value={value} delay={delay} accentColor={color} />
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem', marginBottom: '1.4rem' }}>
+          {infoCards.map((c) => (
+            <InfoCard key={c.label} {...c} />
           ))}
         </div>
 
-        {/* COMBINED MEDIA GALLERY (Images + Videos) */}
-        {mediaData.gallery.length > 0 && (
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.3 }}
-            style={{ marginBottom: '1.4rem' }}
-          >
-            <h2 style={{
-              fontFamily: 'var(--font-display)',
-              fontSize: '1.4rem',
-              fontWeight: 600,
-              marginBottom: '1rem',
-              color: 'var(--text-primary)',
-            }}>
-              🎥 Memories
+        <motion.section
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.5 }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
+            <h2 className="font-display" style={{ fontSize: '1.6rem', fontWeight: 600 }}>
+              🎞️ Shared memories
             </h2>
-            <div style={{
-              columnCount: 2,
-              columnGap: '1rem',
-            }}>
-              {/* Combined media: images and videos together */}
-              {mediaData.gallery.map((item, index) => (
-                <MediaItem key={`img-${item.id}`} item={item} type="image" index={index} colors={[c1, c2]} />
-              ))}
-              {mediaData.videos.map((item, index) => (
-                <MediaItem 
-                  key={`vid-${item.id}`} 
-                  item={item} 
-                  type="video" 
-                  index={index + mediaData.gallery.length} 
-                  colors={[c1, c2]}
-                  isPlaying={playingVideoId === `vid-${item.id}`}
-                  onPlay={() => handleVideoPlay(`vid-${item.id}`)}
-                />
+            <Link to="/gallery" className="btn btn-ghost btn-sm">Open gallery <Icon name="arrowRight" size={14} /></Link>
+          </div>
+
+          <div className="masonry-grid" style={{ marginBottom: mediaData.videos.length ? '1.5rem' : 0 }}>
+            {mediaData.gallery.map((item) => (
+              <SecureImage key={item.id} src={item.src} alt={item.alt || item.title || ''} width={item.width} height={item.height} />
+            ))}
+          </div>
+          {mediaData.videos.length > 0 && (
+            <div className="video-grid">
+              {mediaData.videos.map((item) => (
+                <SecureVideo key={item.id} src={item.src} poster={item.poster} />
               ))}
             </div>
-          </motion.div>
-        )}
+          )}
+        </motion.section>
 
-        {/* PREV / NEXT */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem' }}>
-          {student.id > 1 && (
-            <Link to={`/student/${student.id - 1}`} className="btn btn-ghost" style={{ flex: 1, justifyContent: 'flex-start', maxWidth: 180, fontSize: '0.8rem' }}>
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 4l-4 4 4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
-              Previous
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', marginTop: '2rem' }}>
+          {prev ? (
+            <Link to={`/student/${prev.id}`} className="btn btn-ghost btn-sm">
+              <Icon name="arrowLeft" size={15} /> {prev.name.split(' ')[0]}
             </Link>
-          )}
-          <div style={{ flex: 1 }} />
-          {student.id < 38 && (
-            <Link to={`/student/${student.id + 1}`} className="btn btn-ghost" style={{ flex: 1, justifyContent: 'flex-end', maxWidth: 180, fontSize: '0.8rem' }}>
-              Next
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M6 4l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+          ) : <span />}
+          {next ? (
+            <Link to={`/student/${next.id}`} className="btn btn-ghost btn-sm">
+              {next.name.split(' ')[0]} <Icon name="arrowRight" size={15} />
             </Link>
-          )}
+          ) : <span />}
         </div>
       </div>
-
-      </main>
+    </main>
   );
 }
