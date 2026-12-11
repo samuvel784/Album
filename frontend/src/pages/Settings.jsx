@@ -9,8 +9,7 @@ import { clearAllData } from '../storage/store';
 import BackupControls from '../components/BackupControls';
 import { Icon } from '../components/ui';
 import { usePageMeta } from '../utils/usePageMeta';
-
-const PORTFOLIO = 'https://portfolio-beta-sam.vercel.app';
+import { SITE_URL, PORTFOLIO_URL } from '../data/site';
 
 function formatDate(ms) {
   if (!ms) return '—';
@@ -205,7 +204,10 @@ export default function Settings() {
             </p>
           </div>
           <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-            <a href={PORTFOLIO} target="_blank" rel="noopener noreferrer" className="btn btn-soft btn-sm">
+            <a href={SITE_URL} target="_blank" rel="noopener noreferrer" className="btn btn-soft btn-sm">
+              Visit live site <Icon name="arrowRight" size={14} />
+            </a>
+            <a href={PORTFOLIO_URL} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-sm">
               Template by Sam <Icon name="arrowRight" size={14} />
             </a>
             <Link to="/print" className="btn btn-ghost btn-sm">

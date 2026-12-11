@@ -3,6 +3,7 @@
   "private": true,
   "version": "2.0.0",
   "type": "module",
+  "homepage": "https://memory-albums.vercel.app",
   "engines": {
     "node": ">=22.12.0"
   },

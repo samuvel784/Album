@@ -4,6 +4,8 @@
 
 A premium, **members-only digital yearbook** for the Computer Applications batch, 2023–2026 — built as a fully static React app. No database, no server: member passes are verified on the device and every archive stays local.
 
+**Live site:** [https://memory-albums.vercel.app](https://memory-albums.vercel.app)
+
 Built and maintained by **Sam** · [portfolio](https://portfolio-beta-sam.vercel.app)
 
 ---
@@ -201,6 +203,8 @@ CI (`.github/workflows/ci.yml`) runs install → lint → test → build on ever
 ---
 
 ## 🌐 Deployment
+
+**Live site** — [https://memory-albums.vercel.app](https://memory-albums.vercel.app)
 
 **Vercel** — import the repo; `vercel.json` builds `frontend` and serves `frontend/dist` with SPA rewrites, long-lived asset caching, and security headers (CSP, nosniff, referrer policy, permissions policy).
 

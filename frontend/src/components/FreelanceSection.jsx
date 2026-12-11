@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { Icon } from './ui';
+import { SITE_URL, PORTFOLIO_URL } from '../data/site';
 
 const CATEGORIES = [
   { icon: '🎓', label: 'College life' },
@@ -66,8 +67,6 @@ const FAQS = [
   },
 ];
 
-const PORTFOLIO = 'https://portfolio-beta-sam.vercel.app';
-
 export default function FreelanceSection() {
   return (
     <section id="hire" className="section" style={{ position: 'relative', overflow: 'hidden' }}>
@@ -118,7 +117,7 @@ export default function FreelanceSection() {
 
               <div style={{ display: 'flex', gap: '0.7rem', flexWrap: 'wrap', alignItems: 'center' }}>
                 <motion.a
-                  href={PORTFOLIO}
+                  href={PORTFOLIO_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn btn-primary btn-lg"
@@ -127,7 +126,10 @@ export default function FreelanceSection() {
                 >
                   Start a project <Icon name="arrowRight" size={16} />
                 </motion.a>
-                <a href={PORTFOLIO} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-lg">
+                <a href={SITE_URL} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-lg">
+                  View live site
+                </a>
+                <a href={PORTFOLIO_URL} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-lg">
                   View portfolio
                 </a>
               </div>

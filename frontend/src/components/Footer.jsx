@@ -1,8 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from './ui';
-
-const PORTFOLIO = 'https://portfolio-beta-sam.vercel.app';
+import { SITE_URL, PORTFOLIO_URL } from '../data/site';
 
 export default function Footer() {
   const year = new Date().getFullYear();
@@ -94,9 +93,14 @@ export default function Footer() {
             <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--text-muted)', lineHeight: 1.7, marginBottom: '0.8rem' }}>
               Like this template? Sam builds custom, private archives for any group or occasion.
             </p>
-            <a href={PORTFOLIO} target="_blank" rel="noopener noreferrer" className="btn btn-soft btn-sm">
-              Contact Sam <Icon name="arrowRight" size={14} />
-            </a>
+            <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+              <a href={SITE_URL} target="_blank" rel="noopener noreferrer" className="btn btn-soft btn-sm">
+                Live site <Icon name="arrowRight" size={14} />
+              </a>
+              <a href={PORTFOLIO_URL} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-sm">
+                Contact Sam <Icon name="arrowRight" size={14} />
+              </a>
+            </div>
           </div>
         </div>
 
